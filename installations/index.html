@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Bighead · Installation studies</title>
+<script type="module" src="https://cdn.jsdelivr.net/npm/@google/model-viewer@4.0.0/dist/model-viewer.min.js"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f2eb;color:#20201d;font:16px system-ui}main{max-width:880px;margin:auto;padding:24px}h1{font:normal clamp(30px,6vw,56px) Georgia;margin:0 0 18px}nav{display:flex;gap:8px;flex-wrap:wrap}nav a,button{border:1px solid #aaa89e;border-radius:4px;padding:9px 13px;color:inherit;text-decoration:none}nav a[aria-current],button{background:#242420;color:white}model-viewer{display:block;width:100%;height:54svh;min-height:250px}button{font:inherit;position:absolute;bottom:12px;left:50%;transform:translateX(-50%);white-space:nowrap;cursor:pointer}p{font-size:15px}
+</style>
+<main><h1>Installation studies</h1><nav aria-label="Choose a sculpture"></nav>
+<model-viewer camera-controls ar ar-scale="auto" ar-modes="webxr scene-viewer quick-look" shadow-intensity="1"><button slot="ar-button">Place in AR</button></model-viewer>
+<p id="status" role="status">Loading sculptures…</p></main>
+<script type="module">
+const viewer = document.querySelector('model-viewer');
+const nav = document.querySelector('nav');
+const status = document.querySelector('#status');
+try {
+  const response = await fetch('../pieces.json');
+  if (!response.ok) throw new Error();
+  const pieces = await response.json();
+  const name = p => p.name || 'Bighead ' + p.id;
+  for (const piece of pieces) {
+    const link = document.createElement('a');
+    link.href = '#' + piece.id;
+    link.textContent = name(piece);
+    nav.append(link);
+  }
+  function select() {
+    const piece = pieces.find(p => '#' + p.id === location.hash) || pieces[0];
+    for (const link of nav.children) { if (link.hash === '#' + piece.id) link.setAttribute('aria-current', 'true'); else link.removeAttribute('aria-current'); }
+    viewer.alt = name(piece);
+    if (piece.usdz) viewer.setAttribute('ios-src', '../' + piece.usdz);
+    else viewer.removeAttribute('ios-src');
+    status.textContent = 'Loading ' + name(piece) + '…';
+    viewer.setAttribute('src', '../' + piece.glb);
+  }
+  viewer.addEventListener('load', () => {
+    status.textContent = viewer.canActivateAR ? 'Place the sculpture, then pinch with two fingers to change its size.' : 'Open on an AR-capable phone to place and resize the sculpture.';
+  });
+  viewer.addEventListener('error', () => { status.textContent = 'The sculpture could not load. Refresh to try again.'; });
+  window.addEventListener('hashchange', select);
+  select();
+} catch { status.textContent = 'The sculpture list could not load. Refresh to try again.'; }
+</script></html>
